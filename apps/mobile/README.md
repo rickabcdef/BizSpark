@@ -9,14 +9,20 @@
 apps/mobile/
 ├─ README.md            ← 本文件（模块地图 + 工序）
 ├─ tauri-android/       ← 二期：Tauri 2 Android 壳（APK 打包工程）
-└─ engine-ts/           ← 一期：Python 引擎 → TypeScript 移植（4370 行，逐模块对拍）
+│   ├─ src/             ← 前端：复用 web 视图/组件（删 Activate）
+│   │   ├─ bridge/env.ts     ← 虚拟 FS：state/库预读内存 + 防抖落盘（引擎同步接口零改动）
+│   │   ├─ bridge/cmd.ts     ← §2.4 冻结命令表同名同形；引擎 TS 直调（无 sidecar）
+│   │   └─ mobile-data/      ← 打包基线：baseline_v1.json + fallback_ideas.json（en-US）
+│   ├─ src-tauri/       ← Rust 壳：shell_paths/读写盘/导出落盘（原子写）
+│   │   └─ gen/android/      ← tauri android init 生成（Gradle 工程）
+│   └─ dist/            ← vite 产物（构建生成）
+└─ engine-ts/           ← 一期：Python 引擎 → TypeScript 移植（逐模块对拍）
     ├─ src/engine/      ← 诊断/详情/评分/问答（对应 apps/core/engine/）
-    ├─ src/library/     ← 库加载/schema/校验/delta
-    ├─ src/render/      ← PDF(jsPDF)/CSV 导出
+    ├─ src/render/      ← PDF(jsPDF)/CSV 导出 + jspdf_writer.ts
     ├─ src/state/       ← 本地状态/设置/存档/合并
     ├─ snapshot/        ← 金标准抓取（capture.py：跑桌面 Python 引擎 → golden/）
     ├─ golden/          ← 金标准快照（JSONL + 导出文件），对拍基准，禁止手改
-    └─ tests/           ← 对拍 runner（TS 输出 vs 金标准，逐字节语义比对）
+    └─ tests/           ← 对拍 runner（npm run parity 四套全绿）
 ```
 
 ## 铁律（500 强工序）
@@ -38,6 +44,17 @@ check_library / apply_delta（license 三条不上手机）
 
 ## 里程碑
 
-- M1 引擎 TS 移植全绿（对拍 100%） ← 当前
-- M2 Tauri 2 Android 壳出第一个 APK
-- M3 真机验收：安装包 ≤10MB、冷启动 ≤1.5s、全流程跑通、导出可打开、三轮操作无崩溃
+- M1 引擎 TS 移植全绿（对拍 100%，2026-12-02 完成）
+- M2 Tauri 2 Android 壳出第一个 APK ← 当前（环境：JDK17 + SDK35 + NDK27.2；tauri android init 已生成）
+- M3 真机验收：安装包 ≤10MB、冷启动 ≤1.5s、全流程跑通、导出可打开、三轮操作无崩溃；
+  Download 公共目录落点（MediaStore）在此阶段升级
+
+## M2 关键决策（防止后面踩坑）
+
+1. **引擎同步接口冻结不动**：手机壳用"内存虚拟 FS"桥接（启动预读 state/库，写操作防抖落盘）；
+2. **§2.4 命令表同名同形**：视图层零改动，cmd.ts 从 IPC+sidecar 换成引擎直调；
+3. **副作用镜像桌面 main.py**：diagnose→saveLastResult（F-02）、export_plan→rememberExportDir（F-10）；
+4. **导出落盘**：引擎写内存缓冲 → bridge 统一 invoke 落盘（M2 先应用专属目录，M3 升级 MediaStore→Download）；
+5. **裁剪面**：license 三命令/check_library/apply_delta/log_crash 恒空；zhpack 恒 en-US；
+6. **本地环境**：JAVA_HOME=C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot；
+   ANDROID_HOME=D:\Android\Sdk；NDK_HOME=D:\Android\Sdk\ndk\27.2.12479018。
