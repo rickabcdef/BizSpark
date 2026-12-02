@@ -1,0 +1,77 @@
+{
+  "v": 1,
+  "first_run": false,
+  "last_answers": {
+    "country": "US",
+    "capital": "2k-10k",
+    "hours": "10-25",
+    "assets": [
+      "laptop",
+      "design"
+    ],
+    "risk": "small_loss"
+  },
+  "last_result": {
+    "ideas": [
+      {
+        "rank": 1,
+        "id": "bs-svc-review-reply-002",
+        "title": "Local shop review-reply desk (north)",
+        "one_liner": "Independent shop owners pay a flat monthly fee to get every Google and Yelp review answered within a day.",
+        "summary": "Independent shop owners pay a flat monthly fee to get every Google and Yelp review answered within a day.",
+        "match_pct": 98,
+        "why": "Low money and under 10 hours a week — under $500 is all it takes to get going.",
+        "tags": [
+          "From $100",
+          "<10 h/wk",
+          "Monthly repeat"
+        ]
+      },
+      {
+        "rank": 2,
+        "id": "bs-onl-online-tutoring-154",
+        "title": "Evening online tutoring for school subjects",
+        "one_liner": "Parents pay per session for one-on-one evening tutoring in maths, English or coding basics over video call.",
+        "summary": "Parents pay per session for one-on-one evening tutoring in maths, English or coding basics over video call.",
+        "match_pct": 98,
+        "why": "Low money and under 10 hours a week — under $500 is all it takes to get going.",
+        "tags": [
+          "From $120",
+          "<10 h/wk",
+          "Monthly repeat"
+        ]
+      },
+      {
+        "rank": 3,
+        "id": "bs-onl-calendar-va-133",
+        "title": "Calendar and inbox VA for solo coaches (east)",
+        "one_liner": "Solo coaches and consultants pay a monthly retainer to have their schedule and booking links kept tidy.",
+        "summary": "Solo coaches and consultants pay a monthly retainer to have their schedule and booking links kept tidy.",
+        "match_pct": 98,
+        "why": "Low money and under 10 hours a week — under $500 is all it takes to get going.",
+        "tags": [
+          "From $330",
+          "<10 h/wk",
+          "Monthly repeat"
+        ]
+      }
+    ],
+    "checked": 312,
+    "filtered": 309,
+    "cached_at": "2026-12-02T13:34:07Z"
+  },
+  "saved": [],
+  "settings": {
+    "country": "US",
+    "language": "en-US",
+    "export_dir": "D:\\XiangMu\\Project\\BizSpark\\apps\\mobile\\engine-ts\\golden\\files",
+    "library_check": false,
+    "follow_system_appearance": true,
+    "crash_notes": false
+  },
+  "library_version": "2026.11",
+  "library_ideas": 312,
+  "timeline": [],
+  "export_dir": "D:\\XiangMu\\Project\\BizSpark\\apps\\mobile\\engine-ts\\golden\\files",
+  "last_library_check": "2026-12-02T13:34:08Z"
+}

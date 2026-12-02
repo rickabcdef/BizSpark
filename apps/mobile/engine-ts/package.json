@@ -1,0 +1,14 @@
+{
+  "name": "buzidea-engine-ts",
+  "version": "1.0.0",
+  "private": true,
+  "_comment": "手机版引擎（PM 2026-12-02）：桌面 Python 引擎的 TypeScript 移植，跑进前端 WebView。对拍基准=golden/engine_golden.jsonl。",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "compare": "node tests/compare.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
