@@ -1,0 +1,263 @@
+{
+ "filter": [
+  {
+   "answers_idx": 0,
+   "kept": [
+    {
+     "id": "clean-1",
+     "saturated": false
+    },
+    {
+     "id": "saturated-1",
+     "saturated": true
+    },
+    {
+     "id": "tie-a",
+     "saturated": false
+    },
+    {
+     "id": "tie-b",
+     "saturated": false
+    },
+    {
+     "id": "tie-c",
+     "saturated": false
+    }
+   ],
+   "saturated_count": 1
+  },
+  {
+   "answers_idx": 1,
+   "kept": [],
+   "saturated_count": 0
+  },
+  {
+   "answers_idx": 2,
+   "kept": [],
+   "saturated_count": 0
+  },
+  {
+   "answers_idx": 3,
+   "kept": [
+    {
+     "id": "saturated-1",
+     "saturated": true
+    },
+    {
+     "id": "tie-a",
+     "saturated": false
+    },
+    {
+     "id": "tie-b",
+     "saturated": false
+    },
+    {
+     "id": "tie-c",
+     "saturated": false
+    }
+   ],
+   "saturated_count": 1
+  }
+ ],
+ "score": [
+  {
+   "answers_idx": 0,
+   "scores": {
+    "clean-1": "0.8651666666666666",
+    "saturated-1": "0.7100000000000001",
+    "blocked-1": "0.325",
+    "dirty-1": "0.2325",
+    "dirty-2": "0.3958333333333333",
+    "tie-a": "0.87",
+    "tie-b": "0.87",
+    "tie-c": "0.8400000000000001",
+    "payback-mid": "0.739"
+   }
+  },
+  {
+   "answers_idx": 1,
+   "scores": {
+    "clean-1": "0.6451666666666667",
+    "saturated-1": "0.62",
+    "blocked-1": "0.385",
+    "dirty-1": "0.2325",
+    "dirty-2": "0.6658433323334333",
+    "tie-a": "0.78",
+    "tie-b": "0.78",
+    "tie-c": "0.75",
+    "payback-mid": "0.669"
+   }
+  },
+  {
+   "answers_idx": 2,
+   "scores": {
+    "clean-1": "0.36183333333333334",
+    "saturated-1": "0.8300000000000001",
+    "blocked-1": "0.28",
+    "dirty-1": "0.2325",
+    "dirty-2": "0.2725",
+    "tie-a": "0.99",
+    "tie-b": "0.99",
+    "tie-c": "0.96",
+    "payback-mid": "0.419"
+   }
+  },
+  {
+   "answers_idx": 3,
+   "scores": {
+    "clean-1": "0.39516666666666667",
+    "saturated-1": "0.8300000000000001",
+    "blocked-1": "0.28",
+    "dirty-1": "0.2325",
+    "dirty-2": "0.2225",
+    "tie-a": "0.99",
+    "tie-b": "0.99",
+    "tie-c": "0.96",
+    "payback-mid": "0.419"
+   }
+  }
+ ],
+ "rank": [
+  {
+   "answers_idx": 0,
+   "order": [
+    "tie-a",
+    "tie-b",
+    "clean-1",
+    "tie-c",
+    "payback-mid",
+    "saturated-1",
+    "dirty-2",
+    "blocked-1",
+    "dirty-1"
+   ]
+  },
+  {
+   "answers_idx": 1,
+   "order": [
+    "tie-a",
+    "tie-b",
+    "tie-c",
+    "payback-mid",
+    "dirty-2",
+    "clean-1",
+    "saturated-1",
+    "blocked-1",
+    "dirty-1"
+   ]
+  },
+  {
+   "answers_idx": 2,
+   "order": [
+    "tie-a",
+    "tie-b",
+    "tie-c",
+    "saturated-1",
+    "payback-mid",
+    "clean-1",
+    "blocked-1",
+    "dirty-2",
+    "dirty-1"
+   ]
+  },
+  {
+   "answers_idx": 3,
+   "order": [
+    "tie-a",
+    "tie-b",
+    "tie-c",
+    "saturated-1",
+    "payback-mid",
+    "clean-1",
+    "blocked-1",
+    "dirty-1",
+    "dirty-2"
+   ]
+  }
+ ],
+ "match": [
+  {
+   "answers_idx": 0,
+   "pcts": {
+    "clean-1": 94,
+    "saturated-1": 88,
+    "blocked-1": 73,
+    "dirty-1": 69,
+    "dirty-2": 75,
+    "tie-a": 94,
+    "tie-b": 94,
+    "tie-c": 93,
+    "payback-mid": 89
+   }
+  },
+  {
+   "answers_idx": 1,
+   "pcts": {
+    "clean-1": 85,
+    "saturated-1": 84,
+    "blocked-1": 75,
+    "dirty-1": 69,
+    "dirty-2": 86,
+    "tie-a": 90,
+    "tie-b": 90,
+    "tie-c": 89,
+    "payback-mid": 86
+   }
+  },
+  {
+   "answers_idx": 2,
+   "pcts": {
+    "clean-1": 74,
+    "saturated-1": 92,
+    "blocked-1": 71,
+    "dirty-1": 69,
+    "dirty-2": 71,
+    "tie-a": 99,
+    "tie-b": 99,
+    "tie-c": 97,
+    "payback-mid": 76
+   }
+  },
+  {
+   "answers_idx": 3,
+   "pcts": {
+    "clean-1": 75,
+    "saturated-1": 92,
+    "blocked-1": 71,
+    "dirty-1": 69,
+    "dirty-2": 69,
+    "tie-a": 99,
+    "tie-b": 99,
+    "tie-c": 97,
+    "payback-mid": 76
+   }
+  }
+ ],
+ "relax": [
+  {
+   "case_idx": 0,
+   "result": {
+    "hours": "10-25",
+    "country": "US"
+   }
+  },
+  {
+   "case_idx": 1,
+   "result": {
+    "hours": "full"
+   }
+  },
+  {
+   "case_idx": 2,
+   "result": null
+  },
+  {
+   "case_idx": 3,
+   "result": null
+  },
+  {
+   "case_idx": 4,
+   "result": null
+  }
+ ]
+}

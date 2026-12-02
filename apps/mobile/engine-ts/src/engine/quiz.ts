@@ -61,7 +61,8 @@ export function validateAnswers(payload: unknown): [QuizAnswers, string[]] {
   const rawAssets = p.assets;
   let rawList: unknown[] = [];
   if (!Array.isArray(rawAssets)) {
-    if (rawAssets !== undefined && rawAssets !== null && rawAssets !== "") fell_back.push("assets");
+    // Python 契约：raw_assets is not None 时记回退（空字符串也算非法）
+    if (rawAssets !== undefined && rawAssets !== null) fell_back.push("assets");
   } else {
     rawList = rawAssets;
   }

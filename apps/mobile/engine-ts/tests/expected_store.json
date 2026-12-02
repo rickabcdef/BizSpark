@@ -1,0 +1,226 @@
+{
+ "flow": [
+  {
+   "step": "get_state_empty",
+   "result": {
+    "saved_count": 0,
+    "saved": [],
+    "last_answers": null,
+    "last_result": null,
+    "settings": {
+     "country": "US",
+     "language": "en-US",
+     "export_dir": "C:\\Users\\Administrator\\Desktop\\Buzidea",
+     "library_check": true,
+     "follow_system_appearance": true,
+     "crash_notes": false
+    },
+    "export_dir": "C:\\Users\\Administrator\\Desktop\\Buzidea",
+    "library_version": "2026.11",
+    "library_ideas": 312,
+    "library": {
+     "version": "2026.11",
+     "ideas": 312,
+     "industries": 26,
+     "countries": 6
+    },
+    "license_state": "none",
+    "first_run": true,
+    "timeline": [],
+    "fx": {
+     "USD": 1.0,
+     "CAD": 1.37,
+     "GBP": 0.79,
+     "AUD": 1.52,
+     "SGD": 1.34,
+     "PHP": 58.5
+    }
+   },
+   "err": null
+  },
+  {
+   "step": "save_answers[0]",
+   "result": {
+    "ok": true
+   },
+   "err": null,
+   "last_answers": {
+    "country": "US",
+    "capital": "500-2k"
+   }
+  },
+  {
+   "step": "save_answers[1]",
+   "result": {
+    "ok": true
+   },
+   "err": null,
+   "last_answers": {
+    "country": "CA",
+    "capital": "<500",
+    "hours": "<10"
+   }
+  },
+  {
+   "step": "save_answers[2]",
+   "result": {
+    "ok": true
+   },
+   "err": null,
+   "last_answers": {
+    "country": "UK",
+    "capital": "<500",
+    "hours": "<10"
+   }
+  },
+  {
+   "step": "save_idea_new",
+   "result": {
+    "ok": true,
+    "count": 1
+   },
+   "err": null
+  },
+  {
+   "step": "save_idea_dup",
+   "result": {
+    "ok": true,
+    "duplicate": true,
+    "count": 1
+   },
+   "err": null
+  },
+  {
+   "step": "save_idea_bad",
+   "result": null,
+   "err": {
+    "code": "E_BAD_REQUEST",
+    "message": "id is required",
+    "recoverable": true
+   }
+  },
+  {
+   "step": "list_saved",
+   "result": {
+    "items": [
+     {
+      "id": "bs-svc-review-reply-001",
+      "saved_at": "2026-12-02",
+      "match_pct": 87,
+      "min_capital": "From £80",
+      "title": "Local shop review-reply desk"
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "step": "last_result",
+   "result": {
+    "ideas": [
+     {
+      "id": "a"
+     },
+     {
+      "id": "b"
+     }
+    ],
+    "checked": 312,
+    "filtered": 44
+   }
+  },
+  {
+   "step": "compare",
+   "result": null,
+   "err": {
+    "code": "E_IDEA_NOT_FOUND",
+    "message": "bs-svc-pet-care-001",
+    "recoverable": true
+   }
+  },
+  {
+   "step": "compare_bad_len",
+   "result": null,
+   "err": {
+    "code": "E_BAD_REQUEST",
+    "message": "ids needs 2 items",
+    "recoverable": true
+   }
+  },
+  {
+   "step": "compare_not_found",
+   "result": null,
+   "err": {
+    "code": "E_IDEA_NOT_FOUND",
+    "message": "ghost-a",
+    "recoverable": true
+   }
+  },
+  {
+   "step": "export_dir",
+   "is_exports_dir": true,
+   "settings_match": true
+  }
+ ],
+ "settings": [
+  {
+   "patch_idx": 0,
+   "result": {
+    "country": "ca",
+    "language": "en-US",
+    "export_dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\p3_z8nkuujh\\exports",
+    "library_check": false,
+    "follow_system_appearance": true,
+    "crash_notes": false
+   },
+   "err": null
+  },
+  {
+   "patch_idx": 1,
+   "result": {
+    "country": "ca",
+    "language": "en-US",
+    "export_dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\p3_z8nkuujh\\exports",
+    "library_check": false,
+    "follow_system_appearance": true,
+    "crash_notes": true
+   },
+   "err": null
+  },
+  {
+   "patch_idx": 2,
+   "result": {
+    "country": "ca",
+    "language": "en-US",
+    "export_dir": "D:\\tmp\\out",
+    "library_check": false,
+    "follow_system_appearance": true,
+    "crash_notes": true
+   },
+   "err": null
+  },
+  {
+   "patch_idx": 3,
+   "result": {
+    "country": "ca",
+    "language": "en-US",
+    "export_dir": "D:\\tmp\\out",
+    "library_check": false,
+    "follow_system_appearance": true,
+    "crash_notes": false
+   },
+   "err": null
+  }
+ ],
+ "corrupt": {
+  "rebuilt_first_run": true,
+  "rebuilt_saved": [],
+  "corrupt_backup_count": 1,
+  "nondict_first_run": true,
+  "nondict_backup_count": 1
+ },
+ "inputs": {
+  "library_file": "D:\\XiangMu\\Project\\BizSpark\\apps\\core\\data\\baseline_v1.json",
+  "sandbox": null
+ }
+}
