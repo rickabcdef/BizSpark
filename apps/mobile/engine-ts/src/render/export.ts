@@ -195,7 +195,7 @@ export function exportPlan(payload: unknown, env: ExportEnv): [Record<string, un
     if (!env.pdf) {
       return [null, { code: "E_PDF_RENDER", message: "pdf writer not configured", recoverable: false }];
     }
-    const pages = env.pdf.render(view, raw, paper);
+    const pages = env.pdf.render(view, raw, paper as string);
     const elapsedMs = Math.round((env.nowMs() - started) * 10) / 10;
     const size = env.fs.sizeOf(raw);
     return [

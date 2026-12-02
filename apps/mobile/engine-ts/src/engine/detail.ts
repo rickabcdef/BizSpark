@@ -157,5 +157,5 @@ export function assemble(rawIdea: Record<string, unknown>, country?: string | nu
 
 /** Python str.capitalize()：首字母大写、其余小写。 */
 function capitalizeFirst(t: string): string {
-  return t ? t[0].toUpperCase() + t.slice(1).toLowerCase() : t;
+  const ch = t.charAt(0); return ch ? ch.toUpperCase() + t.slice(1).toLowerCase() : t;
 }

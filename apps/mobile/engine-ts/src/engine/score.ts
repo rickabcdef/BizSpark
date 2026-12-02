@@ -159,7 +159,7 @@ export function scoreIdea(idea: Idea, answers: Answers): number {
     trend: trendScore(idea),
     recurring: recurringScore(idea),
   };
-  return neumaierSum(Object.keys(WEIGHTS).map((k) => parts[k] * WEIGHTS[k]));
+  return neumaierSum(Object.keys(WEIGHTS).map((k) => (parts[k] ?? 0) * (WEIGHTS[k] ?? 0)));
 }
 
 export type Scored = [number, Idea];

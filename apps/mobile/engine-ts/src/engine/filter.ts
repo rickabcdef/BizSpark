@@ -27,8 +27,8 @@ export function hardFilter(
   answers: Record<string, unknown>,
 ): [KeptEntry[], number] {
   const country = typeof answers.country === "string" ? answers.country : "US";
-  const capitalOk = CAPITAL_ALLOWED[answers.capital as string] ?? CAPITAL_ALLOWED["<500"];
-  const hoursOk = HOURS_ALLOWED[answers.hours as string] ?? HOURS_ALLOWED["<10"];
+  const capitalOk = CAPITAL_ALLOWED[answers.capital as string] ?? CAPITAL_ALLOWED["<500"]!;
+  const hoursOk = HOURS_ALLOWED[answers.hours as string] ?? HOURS_ALLOWED["<10"]!;
 
   const kept: KeptEntry[] = [];
   let saturated = 0;

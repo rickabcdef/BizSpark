@@ -59,7 +59,7 @@ export function buildWhy(
       "what you already have",
     payback_days: String(idea.payback_days ?? 60),
   };
-  const pool = WHY_POOLS[pickPool(dimScores)] ?? WHY_POOLS.general;
+  const pool = (WHY_POOLS[pickPool(dimScores)] ?? WHY_POOLS.general)!;
   for (const tpl of pool) {
     const text = fill(tpl, ctx);
     if (!containsForbidden(text)) return text;
