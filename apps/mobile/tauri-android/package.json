@@ -1,0 +1,26 @@
+{
+  "name": "buzidea-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "_comment": "手机版 Tauri 2 Android（PM 2026-12-02）：Vue3 复用 web 前端，引擎 TS 直调（无 sidecar）。运行时零出网。",
+  "scripts": {
+    "dev": "vite",
+    "build": "cross-env BIZSPARK_LOCALE=en-US vite build",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "^3.4.0",
+    "vue-router": "^4.3.0",
+    "@tauri-apps/api": "^2.0.0",
+    "jspdf": "^2.5.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@vitejs/plugin-vue": "^5.0.0",
+    "cross-env": "^7.0.3",
+    "typescript": "^5.4.0",
+    "vite": "^5.2.0"
+  }
+}

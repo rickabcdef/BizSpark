@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/capabilities/2",
+  "identifier": "default",
+  "description": "手机版默认权限：仅本层 IPC（引擎在前端，无 sidecar、无 shell、无网络）。",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}
