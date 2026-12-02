@@ -25,6 +25,8 @@ export interface StorePaths {
 
 export interface StoreFs extends LibrarySource {
   exists(path: string): boolean;
+  /** 路径是否为已存在的目录（F-10 记忆导出目录用；不可实现时返回 false）。 */
+  isDir(path: string): boolean;
   readStateFile(path: string): string | null; // JSON 文本或 null
   writeStateFile(path: string, text: string): boolean; // 原子写由实现保证
   renameCorrupt(path: string): void; // 备份坏文件留档（不删除用户数据）
@@ -412,8 +414,16 @@ export function compareIdeas(payload: unknown, env: StoreEnv): [Record<string, u
 /** F-10：导出成功后记住目录（下次默认带上）。非 §2.4 cmd，内部调用。 */
 export function rememberExportDir(path: unknown, env: StoreEnv): void {
   if (typeof path !== "string" || !path.trim()) return;
-  // 手机端目录即路径本身（无 os.path.dirname 语义差；壳层传目录）
-  const directory = path;
+  // Python 语义：path 是目录用原值，是文件取其目录
+  let directory = path;
+  try {
+    if (!env.fs.isDir(path)) {
+      const stripped = path.replace(/[\\/][^\\/]+$/, "");
+      if (stripped) directory = stripped;
+    }
+  } catch {
+    /* 探测失败保持原值 */
+  }
   const st = loadState(env);
   st.export_dir = directory;
   st.settings = applyPatch(st.settings, { export_dir: directory }, env.settingsEnv ?? defaultEnv);
