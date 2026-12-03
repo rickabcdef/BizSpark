@@ -115,7 +115,7 @@ fn open_export_folder(_app: tauri::AppHandle, _path: String) -> Result<(), Strin
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     boot_log("native: run() entered");
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             shell_paths,
             read_text,
@@ -130,9 +130,9 @@ pub fn run() {
             match app.get_webview_window("main") {
                 Some(w) => {
                     let url = w.url().map(|u| u.to_string()).unwrap_or_default();
-                    boot_log(&format!("native: webview created, url={url}"));
+                    boot_log(&format!("native: webview exists at setup, url={url}"));
                 }
-                None => boot_log("native: main webview NOT found in setup"),
+                None => boot_log("native: webview not yet registered at setup (mobile: created later via Activity JNI)"),
             }
             Ok(())
         })
@@ -143,6 +143,23 @@ pub fn run() {
                 payload.url()
             ));
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    boot_log("native: entering run loop");
+    app.run(|_app_handle, event| {
+        // 只记录有意义的事件，跳过每帧 MainEventsCleared 防刷屏
+        match event {
+            tauri::RunEvent::Ready => boot_log("native: run-event Ready"),
+            tauri::RunEvent::Exit => boot_log("native: run-event Exit"),
+            tauri::RunEvent::ExitRequested { .. } => boot_log("native: run-event ExitRequested"),
+            tauri::RunEvent::WindowEvent { label, event, .. } => {
+                boot_log(&format!("native: run-event WindowEvent label={label} ev={event:?}"));
+            }
+            tauri::RunEvent::WebviewEvent { label, event, .. } => {
+                boot_log(&format!("native: run-event WebviewEvent label={label} ev={event:?}"));
+            }
+            _ => {}
+        }
+    });
 }
