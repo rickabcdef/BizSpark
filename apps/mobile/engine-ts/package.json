@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "parity": "node --experimental-strip-types tests/parity_engine.ts && node --experimental-strip-types tests/parity_mwd.ts && node --experimental-strip-types tests/parity_store.ts && node --experimental-strip-types tests/golden_replay.ts"
+    "parity": "node --experimental-strip-types tests/parity_engine.ts && node --experimental-strip-types tests/parity_mwd.ts && node --experimental-strip-types tests/parity_store.ts && node --experimental-strip-types tests/golden_replay.ts && node --experimental-strip-types tests/export_smoke.ts"
   },
   "devDependencies": {
     "typescript": "^5.4.0"

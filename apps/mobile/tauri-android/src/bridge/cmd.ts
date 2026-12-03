@@ -14,14 +14,17 @@
  * 落盘失败转 E_FS_READONLY（T-34 换文件夹语义，前端提示不变）。
  */
 import { invoke } from "@tauri-apps/api/core";
-import { diagnose, getIdea } from "@engine/engine/orchestrate.ts";
+// 引擎函数一律 eng 前缀：本文件的对外导出与 §2.4 命令同名（视图层零改动），
+// 引擎原始绑定若不改名会与本文件导出构成非法 ESM 重声明（rollup 会静默改名掩盖）。
+import { diagnose as engDiagnose, getIdea as engGetIdea } from "@engine/engine/orchestrate.ts";
 import { loadLibrary } from "@engine/state/library.ts";
 import {
-  getState, saveAnswers, saveIdea, listSaved, compareIdeas, clearSaved,
-  loadState, setSettings, getSettings, saveLastResult, rememberExportDir,
+  getState as engGetState, saveAnswers as engSaveAnswers, saveIdea as engSaveIdea,
+  listSaved as engListSaved, compareIdeas as engCompareIdeas, clearSaved as engClearSaved,
+  loadState, setSettings as engSetSettings, getSettings as engGetSettings,
+  saveLastResult, rememberExportDir,
 } from "@engine/state/store.ts";
-import { exportCsv, exportPlan, type ExportEnv, type ExportFs } from "@engine/render/export.ts";
-import { makeJsPdfWriter } from "@engine/render/jspdf_writer.ts";
+import { exportCsv as engExportCsv, exportPlan as engExportPlan, type ExportEnv, type ExportFs } from "@engine/render/export.ts";
 import { engineEnv, registerRealDir, initEngine, preloadStateFiles } from "./env.ts";
 
 export { initEngine, preloadStateFiles };
@@ -76,32 +79,32 @@ function readyOnce(): Promise<EngineReady> {
 
 /* ============ §2.4 命令表（签名与桌面 cmd.ts 一致） ============ */
 
-export const getState = () => call<Record<string, unknown>>(() => getState(engineEnv() as never));
+export const getState = () => call<Record<string, unknown>>(() => engGetState(engineEnv() as never));
 
 export const saveAnswers = (answers: Record<string, unknown>) =>
-  call(() => saveAnswers({ answers }, engineEnv() as never));
+  call(() => engSaveAnswers({ answers }, engineEnv() as never));
 
 export const diagnose = (answers: Record<string, unknown>) =>
   call<{ ideas: unknown[]; checked: number; filtered: number }>(() => {
     const { ideas, source } = ensureLib();
     const env = engineEnv() as never;
-    const [r] = diagnose({ answers }, ideas as never, source as never);
+    const [r] = engDiagnose({ answers }, ideas as never, source as never);
     saveLastResult(r, env); // F-02 契约（桌面 main.py _with_last_result 同构）
     return [r, null];
   });
 
 export const getIdea = (id: string) =>
-  call<Record<string, unknown>>(() => getIdea({ id }, ensureLib().ideas as never, answersCountry()));
+  call<Record<string, unknown>>(() => engGetIdea({ id }, ensureLib().ideas as never, answersCountry()));
 
-export const saveIdea = (id: string) => call(() => saveIdea({ id }, engineEnv() as never));
-export const listSaved = () => call<{ items: unknown[] }>(() => listSaved(engineEnv() as never));
-export const clearSaved = () => call(() => clearSaved(undefined, engineEnv() as never));
+export const saveIdea = (id: string) => call(() => engSaveIdea({ id }, engineEnv() as never));
+export const listSaved = () => call<{ items: unknown[] }>(() => engListSaved(engineEnv() as never));
+export const clearSaved = () => call(() => engClearSaved(undefined, engineEnv() as never));
 export const compareIdeas = (ids: string[]) =>
-  call<Record<string, unknown>>(() => compareIdeas({ ids }, engineEnv() as never));
+  call<Record<string, unknown>>(() => engCompareIdeas({ ids }, engineEnv() as never));
 
-export const getSettings = () => call<Record<string, unknown>>(() => getSettings(engineEnv() as never));
+export const getSettings = () => call<Record<string, unknown>>(() => engGetSettings(engineEnv() as never));
 export const setSettings = (patch: Record<string, unknown>) =>
-  call<Record<string, unknown>>(() => setSettings({ patch }, engineEnv() as never));
+  call<Record<string, unknown>>(() => engSetSettings({ patch }, engineEnv() as never));
 
 /* ---- 手机版裁剪命令（宪法：无注册/无授权码/无账户） ---- */
 export const activate = async (_code: string) => null;
@@ -163,6 +166,8 @@ async function exportCmd(
   const sp = await readyOnce();
   registerRealDir(sp.exportDir);
   const { fs, buffers } = bufferedExportFs();
+  // jsPDF 按需加载（冷启动优化）：约 370KB 只在首次导出时进内存，主包不背
+  const { makeJsPdfWriter } = await import("@engine/render/jspdf_writer.ts");
   const env: ExportEnv = {
     fs,
     pdf: makeJsPdfWriter(fs),
@@ -182,13 +187,13 @@ async function exportCmd(
 export const exportPlan = (id: string, path: string, paper?: string) =>
   exportCmd(
     { id, path, paper },
-    (env) => exportPlan({ id, path, paper }, env) as [Record<string, unknown> | null, Record<string, unknown> | null],
+    (env) => engExportPlan({ id, path, paper }, env) as [Record<string, unknown> | null, Record<string, unknown> | null],
   );
 
 export const exportCsv = (id: string, path: string) =>
   exportCmd(
     { id, path },
-    (env) => exportCsv({ id, path }, env) as [Record<string, unknown> | null, Record<string, unknown> | null],
+    (env) => engExportCsv({ id, path }, env) as [Record<string, unknown> | null, Record<string, unknown> | null],
   );
 
 /* ---- 壳层能力（非 §2.4，与桌面同名的 Tauri 命令层） ---- */

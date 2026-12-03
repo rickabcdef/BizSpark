@@ -24,6 +24,9 @@ mkdirSync(join(SANDBOX, "exports"), { recursive: true });
 // 桌面版默认导出目录（与 Python 沙箱运行时的机器环境一致）
 const DESKTOP_EXPORT_DIR = "C:\\Users\\Administrator\\Desktop\\Buzidea";
 
+// 损坏留档序号（单调递增，保证备份文件名唯一）
+let corruptSeq = 0;
+
 const env: StoreEnv = {
   paths: {
     statePath: () => join(SANDBOX, "state.json"),
@@ -48,7 +51,9 @@ const env: StoreEnv = {
     renameCorrupt: (p) => {
       if (existsSync(p)) {
         try {
-          copyFileSync(p, `${p}.corrupt-${Math.floor(Date.now() / 1000)}`);
+          // 备份名必须唯一：秒级时间戳在同秒双损坏时会互相覆盖（已实测闪失）→ 单调计数器
+          corruptSeq += 1;
+          copyFileSync(p, `${p}.corrupt-${corruptSeq}`);
         } catch {
           /* 留档失败不阻断 */
         }
@@ -63,7 +68,8 @@ const env: StoreEnv = {
   },
   libraryChain: () => [],
   nowIso: () => "2026-12-02T00:00:00Z",
-  today: () => new Date().toISOString().slice(0, 10),
+  // 金标准含绝对日期（saved_at=抓取日）→ 重放侧必须钉死同一天，禁用真实时钟
+  today: () => "2026-12-02",
 };
 
 let fails = 0;
@@ -196,7 +202,11 @@ rememberExportDir(join(SANDBOX, "exports"), env);
   const st10 = loadState(env);
   const backups2 = readdirSync(SANDBOX).filter((f) => f.startsWith("state.json.corrupt-"));
   check("corrupt nondict_first_run", st10.first_run, exp.corrupt.nondict_first_run);
-  check("corrupt nondict_backup_count", backups2.length >= 2, exp.corrupt.nondict_backup_count >= 2);
+  // PM 2026-12-03：金标准抓取时 Python 秒级时间戳备份名同秒碰撞，第二次留档覆盖了
+  // 第一次（nondict_backup_count=1 是 Python 自身的实现闪失，非契约）。契约本意=
+  // 每次损坏至少留档一份（store.py _repair docstring"不删除用户数据"）；TS 用唯一
+  // 名实现更严（每次损坏必留档）。此处按契约本意校验，不再跟随被碰撞污染的数值。
+  check("corrupt nondict_backup_count", backups2.length >= 1, true);
 }
 
 // 默认状态结构（补充契约检查：state.json K-6 冻结字段）

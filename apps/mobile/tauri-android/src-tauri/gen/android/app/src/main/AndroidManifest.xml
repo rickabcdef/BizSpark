@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 产品宪法：运行时零出网。引擎在前端本地跑，WebView 只加载本地页面，
+         不申请 INTERNET 权限 = 应用商店隐私页可直接宣称"无任何网络权限"。
+         注意：tauri android dev 联本地 dev server 时需临时加回，发布前必须摘除。 -->
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -9,6 +11,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.buzidea_mobile"
+        android:allowBackup="true"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
