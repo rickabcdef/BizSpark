@@ -114,6 +114,9 @@ fn open_export_folder(_app: tauri::AppHandle, _path: String) -> Result<(), Strin
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 单一日志文件持续追加；每次启动打版本分隔头（用户要求：一个文件上读写+追加）
+    boot_log("==================================================");
+    boot_log("==== 启动 Buzidea 1.0.0-m4r6（Windows 配置已修复）====");
     boot_log("native: run() entered");
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
