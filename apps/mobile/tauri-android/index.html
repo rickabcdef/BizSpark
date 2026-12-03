@@ -4,6 +4,43 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Buzidea</title>
+    <script>
+    /* 黑匣子（PM 2026-12-03）：黑屏故障的上屏诊断。
+     * 正常路径：Vue mount 后 #app 有内容 → 看门狗静默撤销，用户无感。
+     * 故障路径：4s 后 #app 仍为空 → 把捕获到的错误/UA 上屏（白底黑字），
+     * 让"黑屏"变成可反馈的具体错误，一击定位。 */
+    (function () {
+      var bz = { errs: [], loaded: false };
+      window.__BZ_DIAG = bz;
+      function cap(msg) { bz.errs.push(String(msg).slice(0, 400)); }
+      window.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName === "SCRIPT") cap("[script load fail] " + (e.target.src || ""));
+        else if (e.message || e.error) cap((e.message || "") + (e.error && e.error.stack ? " :: " + String(e.error.stack).slice(0, 200) : ""));
+        else cap("unknown error event");
+      }, true);
+      window.addEventListener("DOMContentLoaded", function () {
+        var s = document.querySelector("script[type=module]");
+        if (s) { s.addEventListener("error", function () { cap("[entry module fail] " + s.src); }); bz.loaded = true; }
+        else cap("[no entry module]");
+      });
+      function showPanel() {
+        var app = document.getElementById("app");
+        if (app && app.childElementCount > 0) return; // 已渲染：静默
+        var d = document.createElement("div");
+        d.setAttribute("style", "position:fixed;inset:0;z-index:99999;background:#fff;color:#1a1a2e;font:13px/1.5 monospace;padding:16px;overflow:auto;");
+        var html = "<b style='font-size:15px'>Buzidea 启动诊断</b><br>app容器内容: "
+          + (app ? app.childElementCount + " nodes" : "missing")
+          + "<br>entry module标记: " + bz.loaded
+          + "<br>UA: " + navigator.userAgent
+          + "<br>时间: " + new Date().toISOString() + "<hr>";
+        if (bz.errs.length === 0) html += "(无捕获错误——脚本未执行或资源未加载)";
+        else html += bz.errs.slice(0, 12).map(function (x) { return "<div style='margin:6px 0;padding:6px;background:#f5f5f5;white-space:pre-wrap;word-break:break-all'>" + x.replace(/[<>&]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }) + "</div>"; }).join("");
+        d.innerHTML = html;
+        document.body.appendChild(d);
+      }
+      setTimeout(showPanel, 4000);
+    })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
