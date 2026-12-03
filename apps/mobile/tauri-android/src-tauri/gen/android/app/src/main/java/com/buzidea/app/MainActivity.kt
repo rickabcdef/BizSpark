@@ -15,16 +15,21 @@ import androidx.activity.enableEdgeToEdge
 import java.io.File
 
 /**
- * M4r5 诊断构建：白屏根因定位。
- * ① Activity 生命周期 + 视图树解剖（WebView 是否真的被创建进界面）
- * ② 每 2s 同步内部日志（boot_log.txt / js_stage.txt）到：
- *    a) Download/Buzidea/（MediaStore，Android 10+ 免权限）
- *    b) Android/data/com.buzidea.app/files/Buzidea/
- * ③ 每次同步结果写回日志（成功/失败可见）
+ * M4r7：日志规范整改版（老板要求：检查存在→无则创建→有则末尾追加）。
+ *
+ * 单一日志文件 boot_log.txt 的三条铁律：
+ * ① 内部文件（Rust 写入）：OpenOptions create+append，天然满足；
+ * ② Download/Buzidea/boot_log.txt：优先直接文件路径增量追加（自己的
+ *    MediaStore 贡献文件允许直写）；失败才走 MediaStore 全量覆写（查询
+ *    →无则插入→有则覆写），并清理历史 boot_log (N).txt 副本；
+ * ③ 内容无变化不写盘（记录上次同步长度），杜绝每 2 秒新建文件的 bug。
  */
 class MainActivity : TauriActivity() {
   private val handler = Handler(Looper.getMainLooper())
-  private val internalLog = File("/data/user/0/com.buzidea.app/files/boot_log.txt")
+  private val internalDir = File("/data/user/0/com.buzidea.app/files")
+  private val internalLog = File(internalDir, "boot_log.txt")
+  private val syncedLen = HashMap<String, Int>()
+  private var lastDirListing = ""
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -32,13 +37,13 @@ class MainActivity : TauriActivity() {
     appLog("kotlin: activity onCreate")
     handler.postDelayed({ dumpViewTree() }, 1500)
     syncAll()
-    handler.postDelayed(syncRunnable, 2000)
+    handler.postDelayed(syncRunnable, 3000)
   }
 
   private val syncRunnable = object : Runnable {
     override fun run() {
       syncAll()
-      handler.postDelayed(this, 2000)
+      handler.postDelayed(this, 3000)
     }
   }
 
@@ -49,7 +54,7 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  /** 解剖视图树：WebView 到底在不在界面里、树的完整结构。 */
+  /** 视图树解剖（诊断期保留）。 */
   private fun dumpViewTree() {
     try {
       val sb = StringBuilder("kotlin: view-tree dump:\n")
@@ -70,25 +75,76 @@ class MainActivity : TauriActivity() {
 
   private fun syncAll() {
     try {
-      val internal = File("/data/user/0/com.buzidea.app/files")
-      val names = listOf("boot_log.txt", "js_stage.txt")
-      val results = StringBuilder("kotlin: sync:")
-      for (name in names) {
-        val f = File(internal, name)
-        if (!f.exists()) { results.append(" $name=missing"); continue }
-        val bytes = try { f.readBytes() } catch (_: Exception) { results.append(" $name=read-fail"); continue }
-        val ext = getExternalFilesDir("Buzidea")
-        val extOk = try { ext?.mkdirs(); ext?.resolve(name)?.writeBytes(bytes); true } catch (_: Exception) { false }
-        val dlOk = if (Build.VERSION.SDK_INT >= 29) syncToDownload(name, bytes) else false
-        results.append(" $name(ext=").append(extOk).append(",dl=").append(dlOk).append(")")
+      // 内部目录清单（诊断：确认 js_stage.txt 实际落点）
+      val listing = internalDir.listFiles()
+        ?.joinToString(",") { it.name + ":" + it.length() } ?: "(null)"
+      if (listing != lastDirListing) {
+        appLog("kotlin: internal dir = $listing")
+        lastDirListing = listing
       }
-      appLog(results.toString())
+
+      for (name in listOf("boot_log.txt", "js_stage.txt")) {
+        val f = File(internalDir, name)
+        if (!f.exists()) continue
+        val bytes = f.readBytes()
+        if (syncedLen[name] == bytes.size) continue // 无变化不写盘
+        val ext = getExternalFilesDir("Buzidea")
+        val extOk = try {
+          ext?.mkdirs()
+          val ef = ext?.resolve(name)
+          // 标准“追加”语义：存在则追加增量，不存在则创建
+          if (ef != null && ef.exists() && ef.length() <= bytes.size && syncedLen.containsKey(name)) {
+            ef.appendText(String(bytes, syncedLen[name]!!, bytes.size - syncedLen[name]!!, Charsets.UTF_8))
+          } else {
+            ef?.writeBytes(bytes)
+          }
+          true
+        } catch (_: Exception) { false }
+        val dlOk = if (Build.VERSION.SDK_INT >= 29) syncToDownload(name, bytes) else false
+        if (extOk || dlOk) syncedLen[name] = bytes.size
+        appLog("kotlin: sync $name len=${bytes.size} ext=$extOk dl=$dlOk")
+      }
     } catch (e: Exception) {
       appLog("kotlin: sync failed: ${e.message}")
     }
   }
 
+  /** Download/Buzidea 单文件策略：直接路径优先（自有贡献文件可直写），MediaStore 兜底。 */
   private fun syncToDownload(name: String, bytes: ByteArray): Boolean {
+    // 0) 清理历史重复副本 boot_log (N).txt（只删得动自己贡献的，删不动的静默跳过）
+    try {
+      val resolver = applicationContext.contentResolver
+      val relPath = Environment.DIRECTORY_DOWNLOADS + "/Buzidea/"
+      resolver.query(
+        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        arrayOf(MediaStore.MediaColumns._ID),
+        MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND " +
+          MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+        arrayOf("boot_log (%).txt", relPath), null
+      )?.use { c ->
+        while (c.moveToNext()) {
+          val dup = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0))
+          try { resolver.delete(dup, null) } catch (_: Exception) { }
+        }
+      }
+    } catch (_: Exception) { }
+
+    // 1) 直接路径追加（Android 11+ 对自己贡献的文件允许直写；老设备常规可写）
+    try {
+      val dl = File(
+        Environment.getExternalStorageDirectory(),
+        Environment.DIRECTORY_DOWNLOADS + "/Buzidea/" + name
+      )
+      if (dl.exists() && dl.length() <= bytes.size && syncedLen.containsKey(name)) {
+        dl.appendText(String(bytes, syncedLen[name]!!, bytes.size - syncedLen[name]!!, Charsets.UTF_8))
+        return true
+      }
+      dl.parentFile?.mkdirs()
+      dl.writeBytes(bytes)
+      return true
+    } catch (_: Exception) { }
+
+    // 2) MediaStore 兜底：查询→无则插入→全量覆写（同名永远只有一个）
     return try {
       val resolver = applicationContext.contentResolver
       val relPath = Environment.DIRECTORY_DOWNLOADS + "/Buzidea/"

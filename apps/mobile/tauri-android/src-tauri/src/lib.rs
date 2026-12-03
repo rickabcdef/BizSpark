@@ -116,7 +116,7 @@ fn open_export_folder(_app: tauri::AppHandle, _path: String) -> Result<(), Strin
 pub fn run() {
     // 单一日志文件持续追加；每次启动打版本分隔头（用户要求：一个文件上读写+追加）
     boot_log("==================================================");
-    boot_log("==== 启动 Buzidea 1.0.0-m4r6（Windows 配置已修复）====");
+    boot_log("==== 启动 Buzidea 1.0.0-m4r7 ====");
     boot_log("native: run() entered");
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -136,6 +136,10 @@ pub fn run() {
                     boot_log(&format!("native: webview exists at setup, url={url}"));
                 }
                 None => boot_log("native: webview not yet registered at setup (mobile: created later via Activity JNI)"),
+            }
+            match app.path().app_data_dir() {
+                Ok(dir) => boot_log(&format!("native: app_data_dir={}", dir.display())),
+                Err(e) => boot_log(&format!("native: app_data_dir resolve failed: {e}")),
             }
             Ok(())
         })
