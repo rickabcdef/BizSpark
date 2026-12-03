@@ -5,11 +5,12 @@
  * 引擎初始化失败不阻断启动：bridge 各命令有 ready 兜底，UI 先出避免白屏。
  */
 import { createApp } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import App from "./App.vue";
 import { router } from "./router";
 import { initLocale } from "./i18n";
 import { initEngine, preloadStateFiles } from "./bridge/cmd";
-import { flushNow } from "./bridge/env";
+import { flushNow, jsStagePath } from "./bridge/env";
 import { installLifecycle } from "./bridge/lifecycle";
 import { onBackButtonPress, exit } from "@tauri-apps/api/app";
 import "./assets/style.css";
@@ -17,10 +18,14 @@ import "./assets/tokens.css";
 
 initLocale();
 
-/** 黑匣子 v2 阶段标记：启动链每跨一步上报，挂起可定位卡点（index.html 消费）。 */
+/** M4r4 诊断：JS 启动阶段写入 js_stage.txt（Kotlin 会同步到 Download/Buzidea）。 */
+const jsStages: string[] = [];
 function setStage(s: string): void {
+  jsStages.push(`${new Date().toISOString()} ${s}`);
   const diag = (window as unknown as { __BZ_DIAG?: { stage: string } }).__BZ_DIAG;
   if (diag) diag.stage = s;
+  const p = jsStagePath();
+  if (p) void invoke("write_text", { path: p, text: jsStages.join("\n") + "\n" }).catch(() => {});
 }
 
 async function bootstrap(): Promise<void> {

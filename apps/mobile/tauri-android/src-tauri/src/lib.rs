@@ -46,6 +46,23 @@ fn write_bytes_direct(path: &PathBuf, bytes: &[u8]) -> Result<(), String> {
     fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
+/// M4r4 诊断日志：进程内关键事件追加写入应用私有文件，
+/// 由 MainActivity（Kotlin）周期同步到 Download/Buzidea 供用户取走。
+const BOOT_LOG: &str = "/data/user/0/com.buzidea.app/files/boot_log.txt";
+
+fn boot_log(line: &str) {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    if let Some(parent) = std::path::Path::new(BOOT_LOG).parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(BOOT_LOG) {
+        let _ = writeln!(f, "[{ts}] {line}");
+    }
+}
+
 #[tauri::command]
 fn shell_paths(app: tauri::AppHandle) -> Result<ShellPaths, String> {
     let data = app
@@ -97,6 +114,7 @@ fn open_export_folder(_app: tauri::AppHandle, _path: String) -> Result<(), Strin
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    boot_log("native: run() entered");
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             shell_paths,
@@ -107,6 +125,24 @@ pub fn run() {
             open_file,
             open_export_folder,
         ])
+        .setup(|app| {
+            boot_log("native: setup (app built)");
+            match app.get_webview_window("main") {
+                Some(w) => {
+                    let url = w.url().map(|u| u.to_string()).unwrap_or_default();
+                    boot_log(&format!("native: webview created, url={url}"));
+                }
+                None => boot_log("native: main webview NOT found in setup"),
+            }
+            Ok(())
+        })
+        .on_page_load(|_webview, payload| {
+            boot_log(&format!(
+                "native: page-load {:?} url={}",
+                payload.event(),
+                payload.url()
+            ));
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

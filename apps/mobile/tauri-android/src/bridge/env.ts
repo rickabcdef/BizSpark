@@ -154,6 +154,11 @@ export function registerRealDir(dir: string): void {
   knownDirs.add(dir);
 }
 
+/** M4r4 诊断：JS 启动阶段文件的落点（shell_paths 未就绪时返回 null）。 */
+export function jsStagePath(): string | null {
+  return shellPaths ? `${shellPaths.appDataDir}/js_stage.txt` : null;
+}
+
 /** 启动预热：把已存在的 state.json / library/current.json 读进缓存。 */
 export async function preloadStateFiles(): Promise<void> {
   if (!shellPaths) return;

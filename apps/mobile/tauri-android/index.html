@@ -58,7 +58,7 @@
         var s = document.querySelector("script[type=module]");
         if (s) { s.addEventListener("error", function () { cap("[entry module fail] " + s.src); }); bz.loaded = true; }
         else cap("[no entry module]");
-        setTimeout(showPanel, 4000); // 兜底看门狗
+        setTimeout(showPanel, 3000); // 兜底看门狗
       });
     })();
     </script>
