@@ -17,16 +17,26 @@ import "./assets/tokens.css";
 
 initLocale();
 
+/** 黑匣子 v2 阶段标记：启动链每跨一步上报，挂起可定位卡点（index.html 消费）。 */
+function setStage(s: string): void {
+  const diag = (window as unknown as { __BZ_DIAG?: { stage: string } }).__BZ_DIAG;
+  if (diag) diag.stage = s;
+}
+
 async function bootstrap(): Promise<void> {
+  setStage("engine-init");
   try {
     await initEngine();
+    setStage("engine-ok");
     await preloadStateFiles();
+    setStage("preload-ok");
   } catch {
     /* Tauri 命令不可用（浏览器预览）时静默：视图层走空态/降级 */
   }
 
   // 生命周期兜底：切后台/卸载强制落盘 + Android 返回键逐页回退（首页退出）。
   // onBackButtonPress 注册后接管默认返回行为，故 handler 内必须自行决定退页/退出。
+  setStage("lifecycle");
   void installLifecycle({
     flush: flushNow,
     onBack: onBackButtonPress,
@@ -35,7 +45,14 @@ async function bootstrap(): Promise<void> {
     isHome: () => router.currentRoute.value.path === "/",
   });
 
-  createApp(App).use(router).mount("#app");
+  try {
+    setStage("mounting");
+    createApp(App).use(router).mount("#app");
+    setStage("mounted");
+  } catch (e) {
+    setStage("mount-error");
+    throw e; // 交由 unhandledrejection 黑匣子上屏
+  }
 }
 
 void bootstrap();

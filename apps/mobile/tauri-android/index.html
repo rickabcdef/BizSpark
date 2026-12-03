@@ -5,40 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Buzidea</title>
     <script>
-    /* 黑匣子（PM 2026-12-03）：黑屏故障的上屏诊断。
-     * 正常路径：Vue mount 后 #app 有内容 → 看门狗静默撤销，用户无感。
-     * 故障路径：4s 后 #app 仍为空 → 把捕获到的错误/UA 上屏（白底黑字），
-     * 让"黑屏"变成可反馈的具体错误，一击定位。 */
+    /* 黑匣子 v2（PM 2026-12-03 夜）：启动故障上屏诊断。
+     * v1 教训：只抓 error 事件（漏 Promise 拒绝）、只等 4s 看门狗（用户常在
+     * 4s 内截图）。v2 改进：
+     * ① error + unhandledrejection + script 资源失败全捕获；
+     * ② 任一错误捕获后 300ms 即上屏（不等看门狗）；
+     * ③ 启动阶段标记（main.ts 每跨过一步写 window.__BZ_DIAG.stage），
+     *    挂起也能定位卡在哪一步；
+     * ④ 4s 看门狗兜底（无错误但未挂载也上屏）。 */
     (function () {
-      var bz = { errs: [], loaded: false };
+      var bz = { errs: [], loaded: false, stage: "html-loaded", shown: false };
       window.__BZ_DIAG = bz;
-      function cap(msg) { bz.errs.push(String(msg).slice(0, 400)); }
+      function esc(s) {
+        return String(s).replace(/[<>&]/g, function (c) {
+          return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c];
+        });
+      }
+      function cap(msg) {
+        bz.errs.push(String(msg).slice(0, 500));
+        setTimeout(showPanel, 300); // 出错即上屏（去抖合流）
+      }
+      function showPanel() {
+        if (bz.shown) return;
+        var app = document.getElementById("app");
+        if (app && app.childElementCount > 0 && bz.errs.length === 0) return; // 已正常渲染
+        bz.shown = true;
+        var d = document.createElement("div");
+        d.setAttribute("style", "position:fixed;inset:0;z-index:99999;background:#fff;color:#1a1a2e;font:13px/1.5 monospace;padding:16px;overflow:auto;-webkit-user-select:text;user-select:text;");
+        var html = "<b style='font-size:15px'>Buzidea 启动诊断 v2</b><br>"
+          + "卡在阶段: <b style='color:#c00'>" + esc(bz.stage) + "</b><br>"
+          + "app容器: " + (app ? app.childElementCount + " nodes" : "missing")
+          + "<br>entry module标记: " + bz.loaded
+          + "<br>UA: " + esc(navigator.userAgent)
+          + "<br>时间: " + new Date().toISOString() + "<hr>";
+        if (bz.errs.length === 0) html += "(无捕获错误——若卡在 engine-init，为 Rust 命令挂起)";
+        else html += bz.errs.slice(0, 15).map(function (x) {
+          return "<div style='margin:6px 0;padding:6px;background:#f5f5f5;white-space:pre-wrap;word-break:break-all'>" + esc(x) + "</div>";
+        }).join("");
+        d.innerHTML = html;
+        document.body.appendChild(d);
+      }
       window.addEventListener("error", function (e) {
         if (e.target && e.target.tagName === "SCRIPT") cap("[script load fail] " + (e.target.src || ""));
-        else if (e.message || e.error) cap((e.message || "") + (e.error && e.error.stack ? " :: " + String(e.error.stack).slice(0, 200) : ""));
+        else if (e.message || e.error) cap((e.message || "") + (e.error && e.error.stack ? " :: " + String(e.error.stack).slice(0, 300) : ""));
         else cap("unknown error event");
       }, true);
+      window.addEventListener("unhandledrejection", function (e) {
+        var r = e.reason;
+        cap("[promise reject] " + (r && r.message ? r.message + (r.stack ? " :: " + String(r.stack).slice(0, 300) : "") : String(r)));
+      });
       window.addEventListener("DOMContentLoaded", function () {
         var s = document.querySelector("script[type=module]");
         if (s) { s.addEventListener("error", function () { cap("[entry module fail] " + s.src); }); bz.loaded = true; }
         else cap("[no entry module]");
+        setTimeout(showPanel, 4000); // 兜底看门狗
       });
-      function showPanel() {
-        var app = document.getElementById("app");
-        if (app && app.childElementCount > 0) return; // 已渲染：静默
-        var d = document.createElement("div");
-        d.setAttribute("style", "position:fixed;inset:0;z-index:99999;background:#fff;color:#1a1a2e;font:13px/1.5 monospace;padding:16px;overflow:auto;");
-        var html = "<b style='font-size:15px'>Buzidea 启动诊断</b><br>app容器内容: "
-          + (app ? app.childElementCount + " nodes" : "missing")
-          + "<br>entry module标记: " + bz.loaded
-          + "<br>UA: " + navigator.userAgent
-          + "<br>时间: " + new Date().toISOString() + "<hr>";
-        if (bz.errs.length === 0) html += "(无捕获错误——脚本未执行或资源未加载)";
-        else html += bz.errs.slice(0, 12).map(function (x) { return "<div style='margin:6px 0;padding:6px;background:#f5f5f5;white-space:pre-wrap;word-break:break-all'>" + x.replace(/[<>&]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }) + "</div>"; }).join("");
-        d.innerHTML = html;
-        document.body.appendChild(d);
-      }
-      setTimeout(showPanel, 4000);
     })();
     </script>
   </head>
