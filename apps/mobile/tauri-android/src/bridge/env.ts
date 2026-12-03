@@ -35,17 +35,40 @@ const fileCache = new Map<string, string | null>();
 const dirty = new Set<string>();
 const knownDirs = new Set<string>();
 let flushTimer: number | null = null;
+let flushing: Promise<void> | null = null;
 
+/**
+ * 强制立即落盘（不等 300ms 防抖）。返回 Promise 供命令层 await。
+ * 串行化：并发调用共享同一次 in-flight flush，避免多轮 invoke 交错把旧内容写回。
+ */
+export function flushNow(): Promise<void> {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  if (flushing) return flushing;
+  flushing = flushDirty().finally(() => { flushing = null; });
+  return flushing;
+}
+
+/**
+ * 兜底防抖：正常写路径已由 flushNow 立即落盘；此 timer 仅兜底"漏调 flushNow"
+ * 的写入（如引擎内部间接写），确保进程存活期间不会长期滞留脏数据。
+ * 全局 setTimeout（勿用 window.*）：桥接层要能在非浏览器环境跑测试。
+ */
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
-  flushTimer = window.setTimeout(() => {
+  flushTimer = setTimeout(() => {
     flushTimer = null;
-    flushDirty();
+    void flushDirty();
   }, 300);
 }
 
 async function flushDirty(): Promise<void> {
-  for (const p of dirty) {
+  // 先取出并清空脏集：写入期间的新 dirty 留给下一轮，避免被本轮 clear 吞掉
+  const batch = [...dirty];
+  dirty.clear();
+  for (const p of batch) {
     const text = fileCache.get(p);
     if (text === undefined || text === null) continue;
     try {
@@ -54,7 +77,6 @@ async function flushDirty(): Promise<void> {
       /* 落盘失败静默：下次写入重试；状态仍在内存，会话内功能不受损 */
     }
   }
-  dirty.clear();
 }
 
 /** 引擎环境单例；initEngine 完成后方可使用。 */
@@ -65,7 +87,9 @@ export function engineEnv(): StoreEnv {
   const currentLibPath = dataDir + "/library/current.json";
   const BASELINE = "__bundled_baseline__";
   const FALLBACK = "__bundled_fallback__";
-  fileCache.set(statePath, null); // 启动时 Rust 侧已把现值并入（见 readStateFile 注入）
+  // 注意：不可在此处 fileCache.set(statePath, null)！engineEnv() 每次命令都调用，
+  // 会把 preloadStateFiles 读入的现值清掉，导致"写盘成功但读回旧值"的幽灵 bug。
+  // 缓存初始化统一由 preloadStateFiles() 负责（读不到才置 null）。
 
   const fs: StoreFs = {
     exists(p) {
@@ -85,6 +109,9 @@ export function engineEnv(): StoreEnv {
     writeStateFile(p, text) {
       fileCache.set(p, text);
       dirty.add(p);
+      // 立即落盘（fire-and-forget）+ 防抖兜底双保险：
+      // 用户答完题马上杀后台时，300ms 防抖来不及，必须此处立即发起 invoke。
+      void flushNow();
       scheduleFlush();
       return true;
     },

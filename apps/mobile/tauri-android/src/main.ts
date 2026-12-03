@@ -9,6 +9,9 @@ import App from "./App.vue";
 import { router } from "./router";
 import { initLocale } from "./i18n";
 import { initEngine, preloadStateFiles } from "./bridge/cmd";
+import { flushNow } from "./bridge/env";
+import { installLifecycle } from "./bridge/lifecycle";
+import { onBackButtonPress, exit } from "@tauri-apps/api/app";
 import "./assets/style.css";
 import "./assets/tokens.css";
 
@@ -21,6 +24,17 @@ async function bootstrap(): Promise<void> {
   } catch {
     /* Tauri 命令不可用（浏览器预览）时静默：视图层走空态/降级 */
   }
+
+  // 生命周期兜底：切后台/卸载强制落盘 + Android 返回键逐页回退（首页退出）。
+  // onBackButtonPress 注册后接管默认返回行为，故 handler 内必须自行决定退页/退出。
+  void installLifecycle({
+    flush: flushNow,
+    onBack: onBackButtonPress,
+    exit,
+    goBack: () => { void router.back(); },
+    isHome: () => router.currentRoute.value.path === "/",
+  });
+
   createApp(App).use(router).mount("#app");
 }
 

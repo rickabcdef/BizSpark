@@ -25,7 +25,7 @@ import {
   saveLastResult, rememberExportDir,
 } from "@engine/state/store.ts";
 import { exportCsv as engExportCsv, exportPlan as engExportPlan, type ExportEnv, type ExportFs } from "@engine/render/export.ts";
-import { engineEnv, registerRealDir, initEngine, preloadStateFiles } from "./env.ts";
+import { engineEnv, registerRealDir, initEngine, preloadStateFiles, flushNow } from "./env.ts";
 
 export { initEngine, preloadStateFiles };
 export interface EngineReady { appDataDir: string; exportDir: string }
@@ -57,10 +57,16 @@ function stamp(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(), 3)}`;
 }
 
-/** 引擎 [data, err] → §2.4 响应形状 {ok, data|error}；本层只放行成功值（桌面静默口径）。 */
+/**
+ * 引擎 [data, err] → §2.4 响应形状 {ok, data|error}；本层只放行成功值（桌面静默口径）。
+ * 落盘保证：命令返回前 await flushNow()——引擎写操作是同步的（进虚拟 FS），
+ * 本层负责在响应交回视图前把状态真正落盘。这样"答完题立即杀后台"也不丢：
+ * 写命令本身已 await 落盘，无需等 300ms 防抖或页面卸载事件。
+ */
 async function call<T>(fn: () => [T | null, Record<string, unknown> | null]): Promise<T | null> {
   await readyOnce();
   const [data, err] = fn();
+  await flushNow();
   if (err) return null;
   return data;
 }
@@ -98,7 +104,7 @@ export const getIdea = (id: string) =>
 
 export const saveIdea = (id: string) => call(() => engSaveIdea({ id }, engineEnv() as never));
 export const listSaved = () => call<{ items: unknown[] }>(() => engListSaved(engineEnv() as never));
-export const clearSaved = () => call(() => engClearSaved(undefined, engineEnv() as never));
+export const clearSaved = () => call(() => engClearSaved(engineEnv() as never));
 export const compareIdeas = (ids: string[]) =>
   call<Record<string, unknown>>(() => engCompareIdeas({ ids }, engineEnv() as never));
 
@@ -181,6 +187,7 @@ async function exportCmd(
   const dir = String(payload.path ?? sp.exportDir);
   if (!(await flushBuffers(buffers))) return null;
   if (payload.path) rememberExportDir(dir, engineEnv() as never); // F-10 契约
+  await flushNow(); // F-10 的 export_dir 记忆也要在返回前落盘
   return data;
 }
 
